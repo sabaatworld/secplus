@@ -82,3 +82,33 @@ The payload consists of 80 or 128 bits, which are split into two 40- or 64-bit h
 The fixed code is 40 bits long, and the rolling code is 28 bits. The longer 64-bit packets also carry 32 supplemental data bits; PIN pads use these bits to convey the PIN entered by the user. The rolling code is "encrypted" by reversing its binary bits, then converting the resulting number to base 3. Each base-3 digit is converted to 2 binary bits. The fixed code and encrypted rolling code are then interleaved. Finally, the bits are permuted and inverted, with the permutation and inversion pattern depending on the values of particular base-3 digits of the encrypted rolling code.
 
 The rolling code increases by one with each button press, and is sometimes shared across all buttons on a given remote.
+
+## Fork Maintenance (Syncing with Upstream)
+
+This fork (`sabaatworld/secplus`) mirrors `ratgdo/secplus` so `sabaatworld/esphome-ratgdo` has no remaining external `ratgdo/*` build dependencies. `sabaatworld/esphome-ratgdo` pins exact commit SHAs from `add-esp-idf-support` (ESP-IDF) and `ratgdo` (Arduino).
+
+To sync with upstream safely:
+
+```bash
+# 1. Clone (or enter your existing clone) and ensure the upstream remote exists
+git clone git@github.com:sabaatworld/secplus.git
+cd secplus
+git remote add upstream https://github.com/ratgdo/secplus.git 2>/dev/null || true
+
+# 2. Fetch and inspect incoming changes BEFORE merging
+git fetch upstream
+git log --oneline master..upstream/master
+git diff master..upstream/master -- src/ CMakeLists.txt idf_component.yml
+
+# 3. Sync master and any upstream branches referenced by esphome-ratgdo
+git checkout master
+git merge upstream/master
+git push origin master
+
+# Repeat for add-esp-idf-support (or fast-forward it if unchanged locally):
+git fetch upstream add-esp-idf-support
+git diff origin/add-esp-idf-support..FETCH_HEAD -- src/ CMakeLists.txt idf_component.yml
+git push origin FETCH_HEAD:refs/heads/add-esp-idf-support
+```
+
+After syncing, verify the new commit SHA and update `components/ratgdo/__init__.py` in `sabaatworld/esphome-ratgdo` if needed.
